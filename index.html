@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaza Connect</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* ============ GAZA CONNECT — Crimson 3D Edition ============ */
+:root{
+  --red:#c81e1e; --red2:#e23b3b; --red3:#8f1010; --redL:#ff6b6b; --redD:#3a0606;
+  --dark:#070a0b; --card:#12171a; --card2:#171d21; --fg:#f3efee; --muted:#9aa3a7; --border:#26302f;
+  --r:1.1rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif;
+  color:var(--fg);line-height:1.7;min-height:100dvh;display:flex;flex-direction:column;
+  background:var(--dark);overflow-x:hidden;perspective:1400px;
+}
+
+/* ============ 3D LIVING BACKGROUND — red & black only ============ */
+.bg3d{position:fixed;inset:0;z-index:-3;overflow:hidden;transform-style:preserve-3d;pointer-events:none}
+.aurora{position:absolute;inset:-35%;filter:blur(80px);opacity:.8;
+  background:
+    radial-gradient(45% 45% at 20% 15%, #c81e1e 0%, transparent 60%),
+    radial-gradient(50% 50% at 85% 12%, #7a0d0d 0%, transparent 58%),
+    radial-gradient(55% 55% at 70% 85%, #3a0606 0%, transparent 62%),
+    radial-gradient(40% 40% at 8% 80%, #5c0a0a 0%, transparent 58%);
+  animation:aurora 14s ease-in-out infinite alternate}
+@keyframes aurora{
+  0%{transform:translate(0,0) scale(1) rotate(0deg)}
+  50%{transform:translate(-4%,3%) scale(1.14) rotate(-4deg)}
+  100%{transform:translate(3%,4%) scale(1.18) rotate(3deg)}}
+.ribbon{position:absolute;left:50%;top:50%;width:170vmax;height:11vmax;
+  transform-style:preserve-3d;opacity:.5;
+  background:linear-gradient(90deg,transparent 0%,#8f1010 18%,#e23b3b 50%,#8f1010 82%,transparent 100%);
+  filter:blur(26px);border-radius:999px}
+.ribbon.r1{animation:rib1 22s linear infinite}
+.ribbon.r2{opacity:.38;animation:rib2 30s linear infinite}
+.ribbon.r3{opacity:.3;animation:rib3 40s linear infinite}
+@keyframes rib1{from{transform:translate(-50%,-50%) rotateX(62deg) rotateZ(0deg)}to{transform:translate(-50%,-50%) rotateX(62deg) rotateZ(360deg)}}
+@keyframes rib2{from{transform:translate(-50%,-46%) rotateX(70deg) rotateZ(120deg)}to{transform:translate(-50%,-46%) rotateX(70deg) rotateZ(480deg)}}
+@keyframes rib3{from{transform:translate(-50%,-54%) rotateX(55deg) rotateZ(240deg)}to{transform:translate(-50%,-54%) rotateX(55deg) rotateZ(-120deg)}}
+.orb{position:absolute;border-radius:999px;filter:blur(6px);
+  background:radial-gradient(circle at 32% 30%, #ff6b6b 0%, #c81e1e 42%, #3a0606 78%, transparent 100%);
+  box-shadow:0 0 70px 22px rgba(200,30,30,.45), inset -14px -18px 40px rgba(0,0,0,.65);
+  animation:orb 12s ease-in-out infinite}
+.orb.o1{width:150px;height:150px;top:12%;inset-inline-start:6%;animation-delay:0s}
+.orb.o2{width:90px;height:90px;top:64%;inset-inline-end:8%;animation-delay:-4s;animation-duration:15s}
+.orb.o3{width:60px;height:60px;top:32%;inset-inline-end:22%;animation-delay:-8s;animation-duration:10s}
+.orb.o4{width:110px;height:110px;top:78%;inset-inline-start:18%;animation-delay:-6s;animation-duration:17s}
+@keyframes orb{
+  0%,100%{transform:translateY(0) translateZ(0) rotateY(0deg) scale(1)}
+  33%{transform:translateY(-46px) translateZ(90px) rotateY(140deg) scale(1.12)}
+  66%{transform:translateY(24px) translateZ(-70px) rotateY(260deg) scale(.9)}}
+.gridfloor{position:absolute;left:-30%;right:-30%;bottom:-16%;height:52%;
+  background:
+    repeating-linear-gradient(90deg, rgba(226,59,59,.28) 0 2px, transparent 2px 84px),
+    repeating-linear-gradient(0deg, rgba(226,59,59,.28) 0 2px, transparent 2px 84px);
+  transform:perspective(700px) rotateX(64deg);transform-origin:bottom;
+  mask-image:linear-gradient(180deg,transparent 0%,#000 55%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 55%);
+  animation:gridmove 7s linear infinite}
+@keyframes gridmove{from{background-position:0 0,0 0}to{background-position:0 84px,0 84px}}
+.veil{position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:linear-gradient(180deg, rgba(7,10,11,.2) 0%, rgba(7,10,11,.72) 55%, rgba(7,10,11,.94) 100%)}
+
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;-webkit-tap-highlight-color:transparent}
+input,select,textarea{
+  font:inherit;color:var(--fg);width:100%;background:var(--card2);
+  border:1px solid var(--border);border-radius:.8rem;padding:.7rem 1rem;
+  transition:border-color .2s, box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red2);box-shadow:0 0 0 3px rgba(226,59,59,.25)}
+label{font-size:.85rem;font-weight:700;display:block;margin-bottom:.4rem;color:var(--muted)}
+.container{width:min(1120px,92%);margin-inline:auto}
+.grad-text{background:linear-gradient(100deg,#ff8f8f,var(--red2) 45%,#ff6b6b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:200% 100%;animation:sheen 5s linear infinite}
+@keyframes sheen{to{background-position:200% 0}}
+
+/* ============ 3D TEXT — extruded red, swinging ============ */
+.t3d{display:inline-block;transform-style:preserve-3d;font-weight:900;color:#ff7a7a;
+  text-shadow:
+    0 1px 0 #c81e1e, 0 2px 0 #b51818, 0 3px 0 #a11313, 0 4px 0 #8f1010,
+    0 5px 0 #7a0d0d, 0 6px 0 #620a0a, 0 7px 0 #4a0707, 0 8px 0 #3a0606,
+    0 10px 6px rgba(0,0,0,.65), 0 16px 26px rgba(200,30,30,.5), 0 26px 60px rgba(200,30,30,.35);
+  animation:swing 6s ease-in-out infinite}
+@keyframes swing{
+  0%,100%{transform:perspective(700px) rotateX(10deg) rotateY(-6deg) translateY(0)}
+  50%{transform:perspective(700px) rotateX(-7deg) rotateY(7deg) translateY(-7px)}}
+.t3d-s{display:inline-block;font-weight:900;color:#ff8b8b;transform-style:preserve-3d;
+  text-shadow:0 1px 0 #b51818,0 2px 0 #8f1010,0 3px 0 #5c0909,0 4px 0 #3a0606,
+    0 7px 12px rgba(0,0,0,.6),0 12px 26px rgba(200,30,30,.45);
+  animation:swingS 7s ease-in-out infinite}
+@keyframes swingS{
+  0%,100%{transform:perspective(600px) rotateX(8deg)}
+  50%{transform:perspective(600px) rotateX(-6deg) translateY(-4px)}}
+
+/* ============ 3D PRESS BUTTONS ============ */
+.btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+  border-radius:999px;padding:.75rem 1.6rem;font-weight:800;font-size:.95rem;color:#fff;
+  background:linear-gradient(160deg,var(--red2),var(--red) 45%,var(--red3));
+  border:1px solid rgba(255,120,120,.35);
+  box-shadow:0 6px 0 #5c0909, 0 14px 28px rgba(200,30,30,.4), inset 0 1px 0 rgba(255,255,255,.28);
+  transform:translateY(0);transition:transform .12s cubic-bezier(.34,1.56,.64,1), box-shadow .12s, filter .2s}
+.btn:hover{filter:brightness(1.12);transform:translateY(-2px);
+  box-shadow:0 8px 0 #5c0909, 0 20px 40px rgba(226,59,59,.5), inset 0 1px 0 rgba(255,255,255,.3)}
+.btn:active{transform:translateY(5px) scale(.985);
+  box-shadow:0 1px 0 #5c0909, 0 6px 14px rgba(200,30,30,.32), inset 0 2px 6px rgba(0,0,0,.35)}
+.btn-dark{background:linear-gradient(160deg,#1c2327,#12171a 50%,#0b0f11);border:1px solid var(--border);
+  box-shadow:0 6px 0 #04070a, 0 14px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06)}
+.btn-dark:hover{filter:brightness(1.28);box-shadow:0 8px 0 #04070a, 0 18px 30px rgba(0,0,0,.6)}
+.btn-dark:active{transform:translateY(5px) scale(.985);box-shadow:0 1px 0 #04070a, 0 6px 12px rgba(0,0,0,.5), inset 0 2px 6px rgba(0,0,0,.5)}
+.btn-line{background:transparent;border:2px solid var(--red2);color:#ff8b8b;
+  box-shadow:0 6px 0 #5c0909, 0 12px 22px rgba(200,30,30,.3)}
+.btn-line:active{transform:translateY(5px) scale(.985);box-shadow:0 1px 0 #5c0909}
+.btn-sm{padding:.5rem 1.1rem;font-size:.85rem;box-shadow:0 4px 0 #5c0909,0 10px 20px rgba(200,30,30,.32),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn-sm:active{transform:translateY(3px) scale(.985);box-shadow:0 1px 0 #5c0909,0 4px 10px rgba(200,30,30,.25)}
+.btn-dark.btn-sm{box-shadow:0 4px 0 #04070a,0 10px 18px rgba(0,0,0,.45)}
+.btn-dark.btn-sm:active{box-shadow:0 1px 0 #04070a,0 4px 8px rgba(0,0,0,.4)}
+.icon-btn{width:2.5rem;height:2.5rem;border-radius:999px;display:grid;place-items:center;font-size:1rem;
+  background:linear-gradient(160deg,#1c2327,#0e1315);border:1px solid var(--border);
+  box-shadow:0 4px 0 #04070a, 0 8px 16px rgba(0,0,0,.5);
+  transition:transform .12s cubic-bezier(.34,1.56,.64,1), box-shadow .12s, filter .2s}
+.icon-btn:hover{filter:brightness(1.3)}
+.icon-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #04070a}
+.pill{white-space:nowrap;border:1px solid var(--border);background:var(--card);border-radius:999px;
+  padding:.48rem 1.1rem;font-size:.85rem;font-weight:700;color:var(--muted);
+  box-shadow:0 4px 0 #04070a, 0 8px 14px rgba(0,0,0,.35);
+  transition:transform .12s cubic-bezier(.34,1.56,.64,1), box-shadow .12s, color .2s, background .2s}
+.pill:active{transform:translateY(3px);box-shadow:0 1px 0 #04070a}
+.pill.on{background:linear-gradient(160deg,var(--red2),var(--red3));color:#fff;border-color:rgba(255,120,120,.4);
+  box-shadow:0 4px 0 #5c0909, 0 10px 18px rgba(200,30,30,.45)}
+.pill.on:active{transform:translateY(3px);box-shadow:0 1px 0 #5c0909}
+
+/* ============ Cards ============ */
+.card{background:linear-gradient(165deg,rgba(23,29,33,.92),rgba(18,23,26,.92));border:1px solid var(--border);
+  border-radius:var(--r);box-shadow:0 2px 4px rgba(0,0,0,.5), 0 18px 40px rgba(0,0,0,.45);
+  transform-style:preserve-3d;transition:transform .25s ease, box-shadow .25s ease, border-color .25s;
+  backdrop-filter:blur(6px)}
+.tilt:hover{border-color:rgba(226,59,59,.5);
+  box-shadow:0 4px 8px rgba(0,0,0,.55), 0 30px 60px rgba(200,30,30,.28)}
+.badge{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.24rem .75rem;font-size:.74rem;font-weight:800}
+.dot{width:.5rem;height:.5rem;border-radius:999px;display:inline-block}
+.b-high{background:rgba(255,77,77,.16);color:#ff6b6b}.b-high .dot{background:#ff4d4d;animation:pulse 1.5s infinite}
+.b-med{background:rgba(226,59,59,.12);color:#ff9d9d}.b-med .dot{background:#e23b3b}
+.b-low{background:rgba(143,16,16,.22);color:#e8a0a0}.b-low .dot{background:#8f1010}
+.b-cat{background:rgba(226,59,59,.13);color:#ff8b8b}
+.b-trust{background:rgba(255,107,107,.12);color:#ffb3b3;border:1px solid rgba(255,107,107,.25)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.72)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px) rotateX(8deg)}to{opacity:1;transform:none}}
+.fade{animation:fadeUp .55s ease both}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .45s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .4s ease}
+
+/* ============ Layout ============ */
+header{position:sticky;top:0;z-index:600;background:rgba(7,10,11,.75);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(226,59,59,.22)}
+.nav{display:flex;align-items:center;gap:.9rem;padding:.85rem 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:900;font-size:1.2rem;letter-spacing:.3px}
+.logo-ic{width:2.4rem;height:2.4rem;border-radius:.85rem;display:grid;place-items:center;color:#fff;font-size:1.15rem;
+  background:linear-gradient(150deg,var(--red2),var(--red3));
+  box-shadow:0 4px 0 #5c0909, 0 10px 22px rgba(200,30,30,.55);animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotateY(-12deg)}50%{transform:translateY(-5px) rotateY(12deg)}}
+.nav-links{display:flex;gap:.25rem;margin-inline-start:auto;flex-wrap:wrap}
+.nav-links a{padding:.48rem .95rem;border-radius:999px;font-size:.9rem;font-weight:700;color:var(--muted);transition:.2s}
+.nav-links a.on,.nav-links a:hover{color:#ff8b8b;background:rgba(226,59,59,.13)}
+.hero{padding:4.5rem 0 3rem;display:grid;gap:2.6rem;align-items:center;perspective:1200px}
+@media(min-width:900px){.hero{grid-template-columns:1.15fr .85fr}}
+.hero h1{font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.28}
+.hero .sub{color:var(--muted);font-size:1.08rem;margin:1.2rem 0 1.9rem;max-width:33rem}
+.hero-card{padding:2.1rem;border-radius:1.4rem;text-align:center;
+  background:linear-gradient(165deg,rgba(200,30,30,.18),rgba(13,17,19,.92));
+  border:1px solid rgba(226,59,59,.4)}
+.big-ic{font-size:3.5rem;display:inline-block;animation:float 3.6s ease-in-out infinite;
+  filter:drop-shadow(0 14px 26px rgba(200,30,30,.6))}
+.section{padding:3.4rem 0}
+.section h2{font-size:1.9rem;text-align:center}
+.section .lead{color:var(--muted);text-align:center;max-width:42rem;margin:.8rem auto 2.2rem}
+.grid{display:grid;gap:1.2rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.feat{padding:1.6rem}
+.feat .ic{width:3rem;height:3rem;border-radius:.95rem;display:grid;place-items:center;font-size:1.35rem;
+  background:rgba(226,59,59,.15);color:#ff8b8b;margin-bottom:.95rem;
+  box-shadow:inset 0 0 0 1px rgba(226,59,59,.35);animation:float 5s ease-in-out infinite}
+.feat h3{font-size:1.05rem;margin-bottom:.35rem}
+.feat p{font-size:.9rem;color:var(--muted)}
+.stat{text-align:center;padding:1.7rem 1rem}
+.stat .n{font-size:2.4rem;font-weight:900}
+.stat .l{font-size:.85rem;color:var(--muted)}
+.step{position:relative;padding:1.8rem 1.4rem 1.4rem;text-align:center}
+.step .num{position:absolute;top:-1rem;inset-inline-start:1.2rem;width:2rem;height:2rem;border-radius:999px;
+  display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:900;
+  background:linear-gradient(150deg,var(--red2),var(--red3));box-shadow:0 4px 0 #5c0909}
+.cta-box{border-radius:1.6rem;text-align:center;padding:3.2rem 1.5rem;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,#e23b3b,#8f1010 55%,#3a0606);background-size:220% 220%;
+  animation:ctaMove 8s ease-in-out infinite;border:1px solid rgba(255,140,140,.4)}
+@keyframes ctaMove{0%,100%{background-position:0% 30%}50%{background-position:100% 70%}}
+footer{border-top:1px solid var(--border);padding:2rem 0;margin-top:auto;color:var(--muted);font-size:.85rem;text-align:center}
+.pills{display:flex;gap:.55rem;overflow-x:auto;padding:.3rem .1rem .7rem;margin:1.3rem 0}
+.phead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1rem;padding-top:2.4rem}
+.phead h1{font-size:1.9rem}
+.phead p{color:var(--muted)}
+.post{padding:1.4rem;display:flex;flex-direction:column;gap:.9rem}
+.post h3{font-size:1.06rem}
+.post .desc{font-size:.88rem;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:.85rem;font-size:.78rem;color:var(--muted)}
+.owner{display:flex;align-items:center;gap:.6rem;border-top:1px solid var(--border);padding-top:.9rem;margin-top:auto;flex-wrap:wrap}
+.avatar{width:2.2rem;height:2.2rem;border-radius:999px;display:grid;place-items:center;color:#fff;font-size:.85rem;font-weight:800;
+  background:linear-gradient(150deg,var(--red2),var(--red3));box-shadow:0 3px 0 #5c0909}
+.empty{padding:3.5rem 1.5rem;text-align:center;color:var(--muted)}
+.empty .ic{font-size:3rem;display:block;margin-bottom:.8rem;animation:float 3.5s ease-in-out infinite}
+.form{max-width:680px;margin-inline:auto;display:flex;flex-direction:column;gap:1.15rem;padding:1.9rem}
+.row2{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.row4{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+.preview{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  background:rgba(226,59,59,.1);border:1px dashed rgba(226,59,59,.55);border-radius:.95rem;
+  padding:.85rem 1.1rem;font-size:.9rem;font-weight:800}
+.dash{display:grid;gap:1.5rem;padding:2.2rem 0 3rem}
+@media(min-width:840px){.dash{grid-template-columns:215px 1fr}}
+.side{display:flex;flex-direction:column;gap:.35rem;padding:.75rem;height:fit-content}
+.side button{display:flex;align-items:center;gap:.6rem;padding:.65rem .95rem;border-radius:.85rem;
+  font-weight:800;font-size:.9rem;color:var(--muted);text-align:start;transition:.15s}
+.side button:active{transform:translateY(2px)}
+.side button.on{background:rgba(226,59,59,.15);color:#ff8b8b}
+.bar{height:.75rem;border-radius:999px;background:#04070a;overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
+.bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,#8f1010,#e23b3b,#ff6b6b);
+  background-size:200% 100%;animation:sheen 3s linear infinite;transition:width .8s cubic-bezier(.34,1.3,.64,1)}
+.trow{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;padding:1rem 1.2rem}
+#map{height:60vh;border-radius:1.2rem;border:1px solid var(--border);z-index:1}
+#pickmap,#opickmap{height:230px;border-radius:1.2rem;border:1px solid var(--border);z-index:1}
+.leaflet-container{font:inherit;background:#0d1113}
+.pickhint{font-size:.78rem;color:#ff8b8b;font-weight:700;margin-bottom:.4rem}
+
+/* ============ Modal / toast / feed / QR ============ */
+.overlay{position:fixed;inset:0;z-index:900;background:rgba(4,6,7,.72);backdrop-filter:blur(6px);
+  display:grid;place-items:center;padding:1rem;animation:fadeUp .25s ease}
+.modal{width:min(480px,100%);max-height:92dvh;overflow:auto;padding:1.7rem;border-radius:1.3rem;
+  background:linear-gradient(170deg,#181e22,#0e1315);border:1px solid rgba(226,59,59,.4);
+  box-shadow:0 30px 80px rgba(0,0,0,.7), 0 0 70px rgba(200,30,30,.22)}
+.amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.9rem 0}
+.amt{padding:.7rem .2rem;border-radius:.85rem;font-weight:900;font-size:1rem;text-align:center;
+  background:var(--card2);border:1px solid var(--border);color:var(--muted);
+  box-shadow:0 4px 0 #04070a;transition:transform .12s cubic-bezier(.34,1.56,.64,1), box-shadow .12s}
+.amt:active{transform:translateY(3px);box-shadow:0 1px 0 #04070a}
+.amt.on{background:linear-gradient(160deg,var(--red2),var(--red3));color:#fff;border-color:rgba(255,130,130,.5);
+  box-shadow:0 4px 0 #5c0909, 0 8px 18px rgba(200,30,30,.45)}
+.paytabs{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1rem 0}
+.paytab{padding:.8rem;border-radius:.9rem;font-weight:800;text-align:center;font-size:.9rem;
+  background:var(--card2);border:1px solid var(--border);color:var(--muted);
+  box-shadow:0 4px 0 #04070a;transition:transform .12s, box-shadow .12s}
+.paytab:active{transform:translateY(3px);box-shadow:0 1px 0 #04070a}
+.paytab.on{border-color:var(--red2);color:#ff8b8b;background:rgba(226,59,59,.1);
+  box-shadow:0 4px 0 #5c0909, 0 8px 16px rgba(200,30,30,.25)}
+.payline{display:flex;align-items:center;justify-content:space-between;gap:.6rem;
+  background:#0a0e10;border:1px solid var(--border);border-radius:.8rem;padding:.65rem .9rem;
+  font-size:.85rem;margin-bottom:.55rem}
+.payline b{direction:ltr;unicode-bidi:embed;font-family:ui-monospace,monospace;color:#ff8b8b}
+.success{text-align:center;padding:1.4rem 0 .4rem}
+.success .ok{width:4.5rem;height:4.5rem;margin:0 auto 1rem;border-radius:999px;display:grid;place-items:center;
+  font-size:2rem;color:#fff;background:linear-gradient(150deg,#e23b3b,#8f1010);
+  box-shadow:0 8px 0 #5c0909, 0 18px 40px rgba(226,59,59,.5)}
+.toast{position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%);z-index:950;
+  background:linear-gradient(160deg,#1c2327,#0e1315);border:1px solid rgba(226,59,59,.45);
+  color:var(--fg);padding:.8rem 1.4rem;border-radius:999px;font-weight:800;font-size:.9rem;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);animation:pop .35s cubic-bezier(.34,1.56,.64,1)}
+.feeditem{display:flex;align-items:center;gap:.75rem;padding:.85rem 1.1rem;font-size:.88rem}
+.feeditem .fic{width:2.1rem;height:2.1rem;border-radius:999px;display:grid;place-items:center;flex-shrink:0;
+  background:rgba(226,59,59,.14);box-shadow:inset 0 0 0 1px rgba(226,59,59,.3)}
+#qrbox{display:grid;place-items:center;background:#fff;border-radius:1rem;padding:1rem;width:fit-content;margin:1.2rem auto;
+  box-shadow:0 8px 0 #5c0909, 0 22px 50px rgba(200,30,30,.4);animation:swingS 7s ease-in-out infinite}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="bg3d">
+  <div class="aurora"></div>
+  <div class="ribbon r1"></div><div class="ribbon r2"></div><div class="ribbon r3"></div>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div>
+  <div class="gridfloor"></div>
+</div>
+<div class="veil"></div>
+
+<header>
+  <div class="container nav">
+    <a href="#/" class="logo"><span class="logo-ic">🤝</span>Gaza Connect</a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#/requests" data-i="navReq"></a>
+      <a href="#/offers" data-i="navOff"></a>
+      <a href="#/map" data-i="navMap"></a>
+      <a href="#/dashboard" data-i="navDash"></a>
+      <a href="#/share" data-i="navShare"></a>
+      <a href="#/admin" data-i="navAdmin"></a>
+    </nav>
+    <button class="btn btn-sm" onclick="openDonate()">💳 <span data-i="donate"></span></button>
+    <button class="icon-btn" id="langBtn" title="English / العربية">EN</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <div class="container">
+    <strong class="grad-text">Gaza Connect</strong> · <span data-i="tag"></span><br>
+    <span data-i="foot"></span>
+  </div>
+</footer>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ⚠️ إعداداتك — عدّلها قبل النشر */
+const CONFIG = {
+  SITE_URL: "",   // ضع رابط موقعك بعد النشر مثال: https://gazaconnect.vercel.app — فارغًا سيستخدم الرابط الحالي تلقائيًا
+  ADMIN_USER: "123456",
+  ADMIN_PASS: "gazaconnect",
+};
+const PAY = {
+  accountName:"ضع اسم صاحب الحساب هنا",
+  accountNo:  "ضع رقم الحساب هنا",
+  iban:       "ضع رقم الآيبان IBAN هنا",
+  branch:     "ضع اسم الفرع هنا",
+  palpayNo:   "ضع رقم محفظة بال باي هنا",
+};
+
+/* ============ i18n ============ */
+const I = {
+ ar:{tag:"نربط الاحتياجات بالأمل",foot:"منصة مجتمعية إنسانية — كل تبرع يصنع فرقًا",
+  navReq:"الطلبات",navOff:"العروض",navMap:"الخريطة",navDash:"لوحتي",navShare:"شارك الموقع",navAdmin:"الإدارة",donate:"تبرّع",
+  heroT1:"عندما يحتاج أحدهم،",heroT2:"يستجيب الجميع",
+  heroSub:"منصة تربط من يحتاج المساعدة بمن يستطيع تقديمها — بالعطاء العيني أو بالتبرع المالي المباشر. مؤشر أولوية ذكي يضمن وصول العون لمن يحتاجه أولًا.",
+  ctaNeed:"أحتاج مساعدة",ctaHelp:"أستطيع المساعدة",ctaDonate:"تبرّع بالمال",
+  heroCardT:"كن أول من يصنع الفرق",heroCardP:"المنصة تنطلق الآن — انشر أول طلب أو أول عرض، أو تبرّع مباشرة.",
+  missionT:"مهمتنا",missionP:"نجعل الاحتياج مرئيًا، والمساعدة سريعة، والثقة قابلة للقياس — سواء كانت المساعدة سلعة أو خدمة أو تبرعًا ماليًا عبر بنك فلسطين أو محفظة بال باي.",
+  featT:"لماذا Gaza Connect؟",
+  f1:"مؤشر أولوية الاحتياج",f1p:"الاستعجال + حجم الأسرة + الأطفال + كبار السن + ذوو الإعاقة + مدة الانتظار — الأشد احتياجًا يظهر أولًا تلقائيًا.",
+  f2:"تبرع مالي مباشر",f2p:"تبرّع بقيمة الاحتياج خلال ثوانٍ عبر بنك فلسطين أو بال باي — لطلب محدد أو للصندوق العام.",
+  f3:"موقعك على الخريطة",f3p:"من يعرض بيعًا أو عطاءً يثبّت موقعه على الخريطة ليصل إليه الناس مباشرة.",
+  f4:"نقاط الثقة",f4p:"٥ مستويات تُكسب بالمساعدة الفعلية والتقييمات فقط — لا يمكن التلاعب بها.",
+  s1:"طلب مساعدة",s2:"طلب مُلبّى",s3:"عرض مساعدة",s4:"₪ تبرعات",
+  howT:"كيف تعمل المنصة؟",
+  h1:"انشر احتياجك",h1p:"صف احتياجك وظروف أسرتك في دقيقة.",
+  h2:"يُحسب المؤشر",h2p:"طلبك يأخذ درجة أولوية فورية 🔴.",
+  h3:"مساعدة أو تبرع",h3p:"متطوع يلبّي عينيًا أو متبرع يدفع القيمة.",
+  h4:"تنمو الثقة",h4p:"تقييمات متبادلة ترفع نقاط الثقة.",
+  ctaT:"يدٌ واحدة لا تصفّق — لكن مجتمعًا كاملًا يستطيع",ctaP:"انضم اليوم: انشر طلبًا، قدّم عرضًا، أو تبرّع بضغطة زر.",
+  reqT:"طلبات المساعدة",reqSub:"مرتّبة تلقائيًا — الأشد احتياجًا أولًا.",
+  offT:"عروض المساعدة والبيع",offSub:"ما يقدّمه المتطوعون والبائعون — مع مواقعهم على الخريطة.",
+  newReq:"+ طلب جديد",newOff:"+ عرض جديد",all:"الكل",
+  emptyReq:"لا توجد طلبات بعد — كن أول من ينشر",emptyOff:"لا توجد عروض بعد — كن أول من يقدّم",
+  family:"أفراد الأسرة",kids:"أطفال",old:"كبار سن",dis:"ذوو إعاقة",
+  high:"أولوية عالية",med:"أولوية متوسطة",low:"أولوية منخفضة",
+  helpBtn:"أساعد عينيًا",donateFor:"تبرّع لهذا الطلب",contact:"تواصل",
+  offKindHelp:"🤲 تبرع / مساعدة",offKindSell:"🛒 بيع",kindLabel:"نوع العرض",price:"السعر (₪)",
+  mapT:"خريطة الاحتياج والعطاء",mapSub:"🔴 طلبات حسب الأولوية · ⚪ مواقع البيع · ⭕ عروض المساعدة",
+  mapEmpty:"ستظهر الطلبات والعروض هنا فور نشرها مع مواقعها",
+  formT:"طلب مساعدة جديد",formSub:"مؤشر الأولوية يُحسب مباشرة أثناء الكتابة.",
+  offFormT:"عرض جديد — مساعدة أو بيع",offFormSub:"صف ما تقدّمه وثبّت موقعك على الخريطة ليصل إليك الناس.",
+  fTitle:"العنوان",fTitlePh:"مثال: نحتاج حليب أطفال وحفاضات",fDesc:"الوصف",fDescPh:"اشرح احتياجك…",
+  fCat:"الفئة",fUrg:"درجة الاستعجال",uLow:"منخفض",uMed:"متوسط",uHigh:"عالٍ",uCrit:"حرج",
+  fLoc:"المنطقة",fLocPh:"مثال: مخيم النصيرات",fName:"اسمك",fNamePh:"الاسم الذي سيظهر",
+  fAvail:"أوقات التوفر",fAvailPh:"مثال: يوميًا 9ص–5م",fContact:"وسيلة تواصل",fContactPh:"رقم هاتف أو واتساب",
+  pickTitle:"📍 ثبّت موقعك على الخريطة (اضغط على المكان)",pickDone:"تم تحديد الموقع ✔",
+  preview:"مؤشر الأولوية المتوقع",submit:"نشر الطلب",submitOff:"نشر العرض",
+  okReq:"نُشر طلبك وسيظهر حسب أولويته ✅",okOff:"نُشر عرضك مع موقعه على الخريطة ✅",
+  dOverview:"نظرة عامة",dReq:"طلباتي",dOff:"عروضي",dDon:"تبرعاتي",welcome:"أهلًا بك 👋",
+  dOpenReq:"طلباتي المفتوحة",dActOff:"عروضي النشطة",dDons:"₪ تبرعاتي",dTrust:"نقاط الثقة",
+  trustBar:"التقدم نحو المستوى التالي",ptsLeft:"نقطة متبقية للمستوى التالي",
+  emptyMine:"لم تنشر شيئًا بعد",emptyDon:"لم تتبرع بعد — كل شيقل يصنع فرقًا",
+  aT:"لوحة الإدارة",aFeed:"آخر النشاطات",aUsers:"المستخدمون",aTotU:"المستخدمون",aTotR:"الطلبات",aTotO:"العروض",aTotD:"₪ التبرعات",
+  aEmptyU:"سيظهر المستخدمون هنا عند النشر",aEmptyF:"لا نشاط بعد — كل حدث على الموقع سيظهر هنا فورًا",
+  verify:"توثيق",unverify:"إلغاء التوثيق",
+  loginT:"دخول الإدارة",loginU:"اسم المستخدم",loginP:"كلمة المرور",loginBtn:"دخول",loginErr:"بيانات غير صحيحة ✖",logout:"خروج",
+  ev_req:"طلب مساعدة جديد",ev_off:"عرض مساعدة جديد",ev_sell:"عرض بيع جديد",ev_don:"تبرع مالي",ev_help:"تلبية طلب عينيًا",ev_ver:"تغيير توثيق مستخدم",
+  levels:["عضو جديد","عضو موثوق","مساعد المجتمع","متطوع موثّق","بطل المجتمع"],
+  cats:["مواد غذائية","مياه","أدوية","مأوى","شحن كهرباء","إنترنت","مواصلات","تعليم","معدات طبية","دعم نفسي","تطوع","ملابس"],
+  ago:d=>d===0?"اليوم":d===1?"منذ يوم":`منذ ${d} أيام`,
+  shT:"شارك Gaza Connect",shP:"امسح رمز QR أو انسخ الرابط لنشر الموقع في كل مكان.",
+  shLink:"رابط الموقع",shCopy:"نسخ الرابط",shCopied:"تم نسخ الرابط ✔",
+  shDl:"ملاحظة: عدّل SITE_URL في أول الكود بعد نشر موقعك ليكون الرمز دائمًا صحيحًا.",
+  dnT:"تبرع مالي",dnGeneral:"تبرع للصندوق العام",dnForReq:"تبرع لطلب:",
+  dnAmount:"اختر المبلغ (₪ شيقل)",dnCustom:"مبلغ آخر…",dnMethod:"طريقة الدفع",
+  dnBank:"🏦 بنك فلسطين",dnPal:"📱 محفظة بال باي",
+  dnBankHint:"حوّل المبلغ إلى الحساب التالي ثم اضغط «أكّدت التحويل»:",
+  dnPalHint:"أرسل المبلغ إلى المحفظة التالية ثم اضغط «أكّدت التحويل»:",
+  lAccName:"اسم الحساب",lAccNo:"رقم الحساب",lIban:"IBAN",lBranch:"الفرع",lWallet:"رقم المحفظة",
+  copy:"نسخ",copied:"تم النسخ ✔",dnConfirm:"✅ أكّدت التحويل",dnCancel:"إغلاق",
+  dnThanks:"شكرًا لعطائك! ❤️",dnThanksP:"تم تسجيل تبرعك بقيمة",dnClose:"تم",
+ },
+ en:{tag:"Connecting Needs with Hope",foot:"A humanitarian community platform — every donation matters",
+  navReq:"Requests",navOff:"Offers",navMap:"Map",navDash:"Dashboard",navShare:"Share",navAdmin:"Admin",donate:"Donate",
+  heroT1:"When someone is in need,",heroT2:"everyone responds",
+  heroSub:"A platform connecting those in need with those who can give — in kind, or through direct money donations. A smart priority index ensures aid reaches the most urgent first.",
+  ctaNeed:"I need help",ctaHelp:"I can help",ctaDonate:"Donate money",
+  heroCardT:"Be the first to make a difference",heroCardP:"The platform is launching now — post the first request or offer, or donate directly.",
+  missionT:"Our mission",missionP:"We make need visible, help fast, and trust measurable — whether help is goods, a service, or a money donation via Bank of Palestine or PalPay.",
+  featT:"Why Gaza Connect?",
+  f1:"Need Priority Index",f1p:"Urgency + family size + children + elderly + disability + waiting time — the most in need surface first.",
+  f2:"Direct money donation",f2p:"Donate the value of a need in seconds via Bank of Palestine or PalPay — to a specific request or the general fund.",
+  f3:"Your spot on the map",f3p:"Sellers and givers pin their location so people can reach them directly.",
+  f4:"Trust Score",f4p:"5 levels earned only through real help and ratings.",
+  s1:"Help requests",s2:"Fulfilled",s3:"Offers",s4:"₪ Donations",
+  howT:"How it works",
+  h1:"Post your need",h1p:"Describe your need in one minute.",
+  h2:"Index computed",h2p:"Your request gets an instant priority score 🔴.",
+  h3:"Help or donate",h3p:"A volunteer fulfills it, or a donor pays its value.",
+  h4:"Trust grows",h4p:"Mutual ratings raise trust points.",
+  ctaT:"One hand can't clap — a whole community can",ctaP:"Join today: post, offer, or donate in one tap.",
+  reqT:"Help Requests",reqSub:"Sorted automatically — most urgent first.",
+  offT:"Offers — Help & Selling",offSub:"What volunteers and sellers provide — with their map locations.",
+  newReq:"+ New request",newOff:"+ New offer",all:"All",
+  emptyReq:"No requests yet — be the first",emptyOff:"No offers yet — be the first",
+  family:"Family",kids:"Children",old:"Elderly",dis:"Disabled",
+  high:"High priority",med:"Medium priority",low:"Low priority",
+  helpBtn:"Help in kind",donateFor:"Donate to this request",contact:"Contact",
+  offKindHelp:"🤲 Donation / help",offKindSell:"🛒 Selling",kindLabel:"Offer type",price:"Price (₪)",
+  mapT:"Map of Need & Giving",mapSub:"🔴 Requests by priority · ⚪ Seller spots · ⭕ Help offers",
+  mapEmpty:"Requests and offers will appear here with their locations",
+  formT:"New Help Request",formSub:"The priority index computes live as you type.",
+  offFormT:"New Offer — Help or Sell",offFormSub:"Describe what you provide and pin your location on the map.",
+  fTitle:"Title",fTitlePh:"e.g. We need baby formula and diapers",fDesc:"Description",fDescPh:"Explain your need…",
+  fCat:"Category",fUrg:"Urgency",uLow:"Low",uMed:"Medium",uHigh:"High",uCrit:"Critical",
+  fLoc:"Area",fLocPh:"e.g. Nuseirat camp",fName:"Your name",fNamePh:"Name to display",
+  fAvail:"Availability",fAvailPh:"e.g. Daily 9am–5pm",fContact:"Contact",fContactPh:"Phone or WhatsApp",
+  pickTitle:"📍 Pin your location on the map (tap the spot)",pickDone:"Location pinned ✔",
+  preview:"Estimated priority index",submit:"Publish request",submitOff:"Publish offer",
+  okReq:"Your request was published ✅",okOff:"Your offer was published with its location ✅",
+  dOverview:"Overview",dReq:"My requests",dOff:"My offers",dDon:"My donations",welcome:"Welcome 👋",
+  dOpenReq:"My open requests",dActOff:"My active offers",dDons:"₪ My donations",dTrust:"Trust score",
+  trustBar:"Progress to next level",ptsLeft:"points to next level",
+  emptyMine:"You haven't posted anything yet",emptyDon:"No donations yet — every shekel counts",
+  aT:"Admin Panel",aFeed:"Live activity",aUsers:"Users",aTotU:"Users",aTotR:"Requests",aTotO:"Offers",aTotD:"₪ Donations",
+  aEmptyU:"Users will appear here once they post",aEmptyF:"No activity yet — every site event will appear here instantly",
+  verify:"Verify",unverify:"Unverify",
+  loginT:"Admin Login",loginU:"Username",loginP:"Password",loginBtn:"Sign in",loginErr:"Wrong credentials ✖",logout:"Logout",
+  ev_req:"New help request",ev_off:"New help offer",ev_sell:"New selling offer",ev_don:"Money donation",ev_help:"Request fulfilled in kind",ev_ver:"User verification changed",
+  levels:["New User","Trusted Member","Community Helper","Verified Volunteer","Community Champion"],
+  cats:["Food","Water","Medicine","Shelter","Charging","Internet","Transport","Education","Medical equipment","Psych support","Volunteering","Clothes"],
+  ago:d=>d===0?"today":d===1?"1 day ago":`${d} days ago`,
+  shT:"Share Gaza Connect",shP:"Scan the QR code or copy the link to spread the site everywhere.",
+  shLink:"Site link",shCopy:"Copy link",shCopied:"Link copied ✔",
+  shDl:"Note: set SITE_URL at the top of the code after deploying so the QR is always correct.",
+  dnT:"Money Donation",dnGeneral:"Donate to the general fund",dnForReq:"Donate to request:",
+  dnAmount:"Choose amount (₪ ILS)",dnCustom:"Other amount…",dnMethod:"Payment method",
+  dnBank:"🏦 Bank of Palestine",dnPal:"📱 PalPay wallet",
+  dnBankHint:"Transfer to this account, then press “I confirmed the transfer”:",
+  dnPalHint:"Send to this wallet, then press “I confirmed the transfer”:",
+  lAccName:"Account name",lAccNo:"Account No.",lIban:"IBAN",lBranch:"Branch",lWallet:"Wallet No.",
+  copy:"Copy",copied:"Copied ✔",dnConfirm:"✅ I confirmed the transfer",dnCancel:"Close",
+  dnThanks:"Thank you for giving! ❤️",dnThanksP:"Your donation was recorded:",dnClose:"Done",
+ }
+};
+let lang="ar";
+const t=k=>I[lang][k];
+const CAT_IC=["🍞","💧","💊","🏠","🔋","📶","🚗","📚","🩺","💚","🤲","👕"];
+
+/* ============ Priority & Trust ============ */
+const UW={low:10,medium:25,high:45,critical:60};
+const needScore=r=>Math.round(UW[r.urg]+Math.min(r.fam*2,20)+Math.min(r.kids*4,20)+Math.min(r.old*4,16)+Math.min(r.dis*6,18)+Math.min(r.days*1.5,30));
+const band=s=>s>=70?"high":s>=40?"med":"low";
+const trustLevel=(s,v)=>s>=100&&v?5:s>=70&&v?4:s>=40?3:s>=20?2:1;
+
+/* ============ State — starts empty ============ */
+const S={requests:[],offers:[],donations:[],feed:[],me:{ts:10,v:false},adminAuthed:false};
+function logEvent(type,text){S.feed.unshift({type,text,at:new Date()});}
+
+/* ============ Helpers ============ */
+const N=x=>lang==="ar"?String(x).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]):x;
+const av=n=>`<span class="avatar">${(n||"؟")[0]}</span>`;
+const trustBadge=(ts,v)=>{const L5=trustLevel(ts,v);return `<span class="badge b-trust">${"★".repeat(L5)} ${t("levels")[L5-1]}${v?" ✔":""}</span>`};
+const prioBadge=s=>{const b=band(s);return `<span class="badge b-${b}"><span class="dot"></span>${t(b)} · ${N(s)}</span>`};
+const catBadge=c=>`<span class="badge b-cat">${CAT_IC[c]} ${t("cats")[c]}</span>`;
+function toast(msg){const r=document.getElementById("toastRoot");
+  r.innerHTML=`<div class="toast">${msg}</div>`;setTimeout(()=>r.innerHTML="",2400);}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fmtTime(d){return d.toLocaleTimeString(lang==="ar"?"ar":"en",{hour:"2-digit",minute:"2-digit"})}
+function bindTilt(){
+  document.querySelectorAll(".tilt").forEach(c=>{
+    c.onmousemove=e=>{const r=c.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+      c.style.transform=`perspective(900px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateY(-3px)`;};
+    c.onmouseleave=()=>c.style.transform="";});
+}
+function countUp(){
+  document.querySelectorAll("[data-count]").forEach(el=>{
+    const target=+el.dataset.count;let cur=0;const step=Math.max(1,Math.ceil(target/40));
+    const iv=setInterval(()=>{cur=Math.min(target,cur+step);el.textContent=N(cur);
+      if(cur>=target)clearInterval(iv);},28);});
+}
+/* mini location picker */
+let pick={lat:null,lng:null};
+function mountPicker(elId,hintId){
+  setTimeout(()=>{
+    const el=document.getElementById(elId);if(!el||el.dataset.done)return;el.dataset.done=1;
+    const m=L.map(elId).setView([31.44,34.38],10);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(m);
+    let mk=null;
+    m.on("click",e=>{pick={lat:e.latlng.lat,lng:e.latlng.lng};
+      if(mk)mk.remove();
+      mk=L.marker(e.latlng,{icon:L.divIcon({className:"",html:`<span style="display:block;width:18px;height:18px;border-radius:99px;background:#e23b3b;border:3px solid #fff;box-shadow:0 0 14px #e23b3b"></span>`,iconSize:[18,18],iconAnchor:[9,9]})}).addTo(m);
+      const h=document.getElementById(hintId);if(h)h.textContent=t("pickDone");});
+  },60);
+}
+
+/* ============ Cards ============ */
+function reqCard(r,i=0){
+ const s=needScore(r);
+ return `<article class="card post tilt fade" style="animation-delay:${i*60}ms">
+  <div style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between">${prioBadge(s)}${catBadge(r.cat)}</div>
+  <h3>${esc(r.ti)}</h3>
+  <p class="desc">${esc(r.d)}</p>
+  <div class="meta">
+    <span>📍 ${esc(r.loc)}</span><span>👨‍👩‍👧 ${N(r.fam)} ${t("family")}</span>
+    ${r.kids?`<span>🧒 ${N(r.kids)} ${t("kids")}</span>`:""}
+    ${r.old?`<span>🧓 ${N(r.old)} ${t("old")}</span>`:""}
+    ${r.dis?`<span>♿ ${N(r.dis)} ${t("dis")}</span>`:""}
+    <span>⏳ ${t("ago")(r.days)}</span>
+  </div>
+  <div class="owner">${av(r.name)}
+    <div style="flex:1;min-width:5rem"><div style="font-size:.85rem;font-weight:800">${esc(r.name)}</div></div>
+    ${trustBadge(r.ts,r.v)}
+  </div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+    <button class="btn btn-dark btn-sm" style="flex:1" onclick="helpInKind(${r.id})">🤲 ${t("helpBtn")}</button>
+    <button class="btn btn-sm" style="flex:1" onclick="openDonate(${r.id})">💳 ${t("donateFor")}</button>
+  </div></article>`;
+}
+function offCard(o,i=0){
+ return `<article class="card post tilt fade" style="animation-delay:${i*60}ms">
+  <div style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between">${catBadge(o.cat)}
+    <span class="badge ${o.kind==="sell"?"b-high":"b-low"}">${o.kind==="sell"?t("offKindSell")+(o.price?` · ${N(o.price)}₪`:""):t("offKindHelp")}</span></div>
+  <h3>${esc(o.ti)}</h3>
+  <p class="desc">${esc(o.d)}</p>
+  <div class="meta"><span>📍 ${esc(o.loc)}</span>${o.av?`<span>🕒 ${esc(o.av)}</span>`:""}${o.lat?`<span>🗺️ ${t("pickDone")}</span>`:""}</div>
+  <div class="owner">${av(o.name)}
+    <div style="flex:1;min-width:5rem"><div style="font-size:.85rem;font-weight:800">${esc(o.name)}</div></div>
+    ${trustBadge(o.ts,o.v)}
+    <button class="btn btn-line btn-sm" data-c="${esc(o.contact)}" onclick="toast('📞 ${t("contact")}: '+this.dataset.c)">${t("contact")}</button>
+  </div></article>`;
+}
+const emptyBox=(ic,msg,btnHtml="")=>`<div class="card empty fade" style="grid-column:1/-1">
+  <span class="ic">${ic}</span><p style="font-weight:700">${msg}</p>
+  ${btnHtml?`<div style="margin-top:1.1rem">${btnHtml}</div>`:""}</div>`;
+const pills=(active,base)=>`<div class="pills">
+  <button class="pill ${active===-1?"on":""}" onclick="location.hash='${base}'">${t("all")}</button>
+  ${t("cats").map((c,i)=>`<button class="pill ${active===i?"on":""}" onclick="location.hash='${base}/${i}'">${CAT_IC[i]} ${c}</button>`).join("")}
+</div>`;
+
+/* ============ Pages ============ */
+function pageHome(){
+ const totalDon=S.donations.reduce((a,d)=>a+d.amount,0);
+ return `
+ <section class="container hero">
+  <div class="fade">
+   <span class="badge b-high" style="margin-bottom:1.1rem"><span class="dot"></span>Gaza Connect · Live</span>
+   <h1><span class="t3d-s">${t("heroT1")}</span><br><span class="t3d">${t("heroT2")}</span></h1>
+   <p class="sub">${t("heroSub")}</p>
+   <div style="display:flex;gap:.8rem;flex-wrap:wrap">
+    <a class="btn" href="#/new">${t("ctaNeed")}</a>
+    <button class="btn btn-line" onclick="openDonate()">💳 ${t("ctaDonate")}</button>
+    <a class="btn btn-dark" href="#/newoffer">${t("ctaHelp")}</a>
+   </div>
+  </div>
+  <div class="card hero-card tilt fade" style="animation-delay:.15s">
+    <span class="big-ic">🤝</span>
+    <h3 style="font-size:1.25rem;margin:.6rem 0 .4rem"><span class="t3d-s" style="font-size:1.15rem">${t("heroCardT")}</span></h3>
+    <p style="color:var(--muted);font-size:.92rem">${t("heroCardP")}</p>
+  </div>
+ </section>
+
+ <section class="section container"><h2><span class="t3d-s">${t("missionT")}</span></h2><p class="lead">${t("missionP")}</p></section>
+
+ <section class="section container"><h2><span class="t3d-s">${t("featT")}</span></h2><p class="lead"></p>
+  <div class="grid g2">
+   ${[["📊","f1","f1p"],["💳","f2","f2p"],["🗺️","f3","f3p"],["🛡️","f4","f4p"]].map(([ic,a,b],i)=>
+    `<div class="card feat tilt fade" style="animation-delay:${i*80}ms"><div class="ic" style="animation-delay:${i*-1.2}s">${ic}</div><h3>${t(a)}</h3><p>${t(b)}</p></div>`).join("")}
+  </div>
+ </section>
+
+ <section class="section container"><div class="grid g2">
+  ${[[S.requests.length,"s1"],[S.requests.filter(r=>r.done).length,"s2"],[S.offers.length,"s3"],[totalDon,"s4"]].map(([n,l],i)=>
+   `<div class="card stat tilt fade" style="animation-delay:${i*80}ms"><div class="n grad-text" data-count="${n}">0</div><div class="l">${t(l)}</div></div>`).join("")}
+ </div></section>
+
+ <section class="section container"><h2><span class="t3d-s">${t("howT")}</span></h2><p class="lead"></p>
+  <div class="grid g2" style="margin-top:1.4rem">
+   ${[["h1","h1p"],["h2","h2p"],["h3","h3p"],["h4","h4p"]].map(([a,b],i)=>
+    `<div class="card step tilt fade" style="animation-delay:${i*80}ms"><span class="num">${N(i+1)}</span><h3 style="margin-bottom:.35rem">${t(a)}</h3><p style="font-size:.88rem;color:var(--muted)">${t(b)}</p></div>`).join("")}
+  </div>
+ </section>
+
+ <section class="section container"><div class="cta-box fade">
+  <h2 style="color:#fff"><span class="t3d-s" style="color:#fff;text-shadow:0 2px 0 #8f1010,0 4px 0 #5c0909,0 8px 18px rgba(0,0,0,.6)">${t("ctaT")}</span></h2>
+  <p style="opacity:.92;margin:.8rem 0 1.5rem;color:#ffe9e9">${t("ctaP")}</p>
+  <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+    <a class="btn btn-dark" href="#/new">${t("ctaNeed")}</a>
+    <button class="btn" style="background:#fff;color:#8f1010;border-color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.35),0 14px 28px rgba(0,0,0,.3)" onclick="openDonate()">💳 ${t("ctaDonate")}</button>
+  </div>
+ </div></section>`;
+}
+
+function pageRequests(cat=-1){
+ let list=[...S.requests].filter(r=>!r.done).sort((a,b)=>needScore(b)-needScore(a));
+ if(cat>-1)list=list.filter(r=>r.cat===cat);
+ return `<div class="container">
+  <div class="phead"><div><h1><span class="t3d-s">${t("reqT")}</span></h1><p>${t("reqSub")}</p></div>
+   <a class="btn" href="#/new">${t("newReq")}</a></div>
+  ${pills(cat,"#/requests")}
+  <div class="grid g3" style="padding-bottom:3rem">
+   ${list.length?list.map((r,i)=>reqCard(r,i)).join(""):emptyBox("📥",t("emptyReq"),`<a class="btn" href="#/new">${t("newReq")}</a>`)}
+  </div></div>`;
+}
+function pageOffers(cat=-1){
+ let list=cat>-1?S.offers.filter(o=>o.cat===cat):S.offers;
+ return `<div class="container">
+  <div class="phead"><div><h1><span class="t3d-s">${t("offT")}</span></h1><p>${t("offSub")}</p></div>
+   <a class="btn btn-dark" href="#/newoffer">${t("newOff")}</a></div>
+  ${pills(cat,"#/offers")}
+  <div class="grid g3" style="padding-bottom:3rem">
+   ${list.length?list.map((o,i)=>offCard(o,i)).join(""):emptyBox("🤲",t("emptyOff"),`<a class="btn btn-dark" href="#/newoffer">${t("newOff")}</a>`)}
+  </div></div>`;
+}
+
+function pageMap(){
+ setTimeout(()=>{
+  const el=document.getElementById("map");if(!el||el.dataset.done)return;el.dataset.done=1;
+  const m=L.map("map").setView([31.42,34.37],10.4);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(m);
+  const pin=c=>L.divIcon({className:"",html:`<span style="display:block;width:16px;height:16px;border-radius:99px;background:${c};border:3px solid #fff;box-shadow:0 0 12px ${c}"></span>`,iconSize:[16,16],iconAnchor:[8,8]});
+  const col={high:"#ff4d4d",med:"#e23b3b",low:"#8f1010"};
+  S.requests.filter(r=>!r.done&&r.lat).forEach(r=>{const s=needScore(r);
+   L.marker([r.lat,r.lng],{icon:pin(col[band(s)])}).addTo(m)
+    .bindPopup(`<b>${esc(r.ti)}</b><br>📍 ${esc(r.loc)}`);});
+  S.offers.filter(o=>o.lat).forEach(o=>L.marker([o.lat,o.lng],{icon:pin(o.kind==="sell"?"#ffffff":"#ff8b8b")}).addTo(m)
+    .bindPopup(`<b>${o.kind==="sell"?"🛒 ":"🤲 "}${esc(o.ti)}</b><br>${esc(o.name)}<br>📍 ${esc(o.loc)}${o.contact?`<br>📞 ${esc(o.contact)}`:""}`));
+ },40);
+ const empty=!S.requests.length&&!S.offers.length;
+ return `<div class="container" style="padding-bottom:3rem">
+  <div class="phead"><div><h1><span class="t3d-s">${t("mapT")}</span></h1><p>${t("mapSub")}</p></div></div>
+  ${empty?`<p style="color:var(--muted);margin-top:.8rem">🗺️ ${t("mapEmpty")}</p>`:""}
+  <div id="map" style="margin-top:1.3rem"></div></div>`;
+}
+
+function pageNew(){
+ pick={lat:null,lng:null};
+ mountPicker("pickmap","pickhint");
+ setTimeout(()=>{
+  const $=id=>document.getElementById(id);
+  if(!$("fSubmit")||$("fSubmit").dataset.done)return;$("fSubmit").dataset.done=1;
+  const upd=()=>{const s=needScore({urg:$("fUrg").value,fam:+$("fFam").value||1,kids:+$("fKids").value||0,old:+$("fOld").value||0,dis:+$("fDis").value||0,days:0});
+   $("pv").innerHTML=prioBadge(s);};
+  ["fUrg","fFam","fKids","fOld","fDis"].forEach(id=>$(id).addEventListener("input",upd));upd();
+  $("fSubmit").addEventListener("click",()=>{
+   if(!$("fTi").value.trim()){$("fTi").focus();return}
+   if(!$("fName").value.trim()){$("fName").focus();return}
+   const item={id:Date.now(),mine:true,done:false,cat:+$("fCat").value,urg:$("fUrg").value,
+    fam:+$("fFam").value||1,kids:+$("fKids").value||0,old:+$("fOld").value||0,dis:+$("fDis").value||0,days:0,
+    loc:$("fLoc").value.trim()||"Gaza",lat:pick.lat,lng:pick.lng,
+    name:$("fName").value.trim(),ts:S.me.ts,v:S.me.v,ti:$("fTi").value.trim(),d:$("fDe").value.trim()};
+   S.requests.push(item);
+   logEvent("req",`${item.name} — ${item.ti}`);
+   toast(t("okReq"));location.hash="#/requests";});
+ },40);
+ return `<div class="container" style="padding-bottom:3rem">
+  <div class="phead" style="justify-content:center;text-align:center"><div><h1><span class="t3d-s">${t("formT")}</span></h1><p>${t("formSub")}</p></div></div>
+  <div class="card form" style="margin-top:1.5rem">
+   <div><label>${t("fName")} *</label><input id="fName" placeholder="${t("fNamePh")}"></div>
+   <div><label>${t("fTitle")} *</label><input id="fTi" placeholder="${t("fTitlePh")}"></div>
+   <div><label>${t("fDesc")}</label><textarea id="fDe" rows="3" placeholder="${t("fDescPh")}"></textarea></div>
+   <div class="row2">
+    <div><label>${t("fCat")}</label><select id="fCat">${t("cats").map((c,i)=>`<option value="${i}">${CAT_IC[i]} ${c}</option>`).join("")}</select></div>
+    <div><label>${t("fUrg")}</label><select id="fUrg">
+      <option value="low">${t("uLow")}</option><option value="medium" selected>${t("uMed")}</option>
+      <option value="high">${t("uHigh")}</option><option value="critical">${t("uCrit")}</option></select></div>
+   </div>
+   <div class="row4">
+    <div><label>${t("family")}</label><input id="fFam" type="number" min="1" max="50" value="1"></div>
+    <div><label>${t("kids")}</label><input id="fKids" type="number" min="0" max="30" value="0"></div>
+    <div><label>${t("old")}</label><input id="fOld" type="number" min="0" max="20" value="0"></div>
+    <div><label>${t("dis")}</label><input id="fDis" type="number" min="0" max="20" value="0"></div>
+   </div>
+   <div class="preview"><span>${t("preview")}</span><span id="pv"></span></div>
+   <div><label>${t("fLoc")}</label><input id="fLoc" placeholder="${t("fLocPh")}"></div>
+   <div><p class="pickhint" id="pickhint">${t("pickTitle")}</p><div id="pickmap"></div></div>
+   <button class="btn" id="fSubmit" style="justify-content:center">${t("submit")}</button>
+  </div></div>`;
+}
+
+function pageNewOffer(){
+ pick={lat:null,lng:null};
+ mountPicker("opickmap","opickhint");
+ setTimeout(()=>{
+  const $=id=>document.getElementById(id);
+  if(!$("oSubmit")||$("oSubmit").dataset.done)return;$("oSubmit").dataset.done=1;
+  let kind="help";
+  $("kHelp").addEventListener("click",()=>{kind="help";$("kHelp").classList.add("on");$("kSell").classList.remove("on");$("priceWrap").classList.add("hidden")});
+  $("kSell").addEventListener("click",()=>{kind="sell";$("kSell").classList.add("on");$("kHelp").classList.remove("on");$("priceWrap").classList.remove("hidden")});
+  $("oSubmit").addEventListener("click",()=>{
+   if(!$("oTi").value.trim()){$("oTi").focus();return}
+   if(!$("oName").value.trim()){$("oName").focus();return}
+   const item={id:Date.now(),mine:true,kind,price:+$("oPrice").value||0,cat:+$("oCat").value,
+    loc:$("oLoc").value.trim()||"Gaza",lat:pick.lat,lng:pick.lng,
+    name:$("oName").value.trim(),ts:S.me.ts,v:S.me.v,av:$("oAv").value.trim(),contact:$("oCo").value.trim(),
+    ti:$("oTi").value.trim(),d:$("oDe").value.trim()};
+   S.offers.push(item);
+   logEvent(kind==="sell"?"sell":"off",`${item.name} — ${item.ti}${kind==="sell"&&item.price?` (${item.price}₪)`:""}`);
+   toast(t("okOff"));location.hash="#/offers";});
+ },40);
+ return `<div class="container" style="padding-bottom:3rem">
+  <div class="phead" style="justify-content:center;text-align:center"><div><h1><span class="t3d-s">${t("offFormT")}</span></h1><p>${t("offFormSub")}</p></div></div>
+  <div class="card form" style="margin-top:1.5rem">
+   <div><label>${t("kindLabel")}</label>
+     <div class="paytabs" style="margin:.2rem 0 0">
+       <button type="button" id="kHelp" class="paytab on">${t("offKindHelp")}</button>
+       <button type="button" id="kSell" class="paytab">${t("offKindSell")}</button>
+     </div></div>
+   <div id="priceWrap" class="hidden"><label>${t("price")}</label><input id="oPrice" type="number" min="0" placeholder="0"></div>
+   <div><label>${t("fName")} *</label><input id="oName" placeholder="${t("fNamePh")}"></div>
+   <div><label>${t("fTitle")} *</label><input id="oTi" placeholder="${t("fTitlePh")}"></div>
+   <div><label>${t("fDesc")}</label><textarea id="oDe" rows="3"></textarea></div>
+   <div class="row2">
+    <div><label>${t("fCat")}</label><select id="oCat">${t("cats").map((c,i)=>`<option value="${i}">${CAT_IC[i]} ${c}</option>`).join("")}</select></div>
+    <div><label>${t("fAvail")}</label><input id="oAv" placeholder="${t("fAvailPh")}"></div>
+   </div>
+   <div class="row2">
+    <div><label>${t("fContact")} *</label><input id="oCo" placeholder="${t("fContactPh")}" dir="ltr"></div>
+    <div><label>${t("fLoc")}</label><input id="oLoc" placeholder="${t("fLocPh")}"></div>
+   </div>
+   <div><p class="pickhint" id="opickhint">${t("pickTitle")}</p><div id="opickmap"></div></div>
+   <button class="btn btn-dark" id="oSubmit" style="justify-content:center">${t("submitOff")}</button>
+  </div></div>`;
+}
+
+function pageDash(tab="o"){
+ const th=[0,20,40,70,100];const ts=S.me.ts;
+ const next=th.find(x=>x>ts)??100;const prev=[...th].reverse().find(x=>x<=ts)??0;
+ const prog=next===prev?100:Math.round((ts-prev)/(next-prev)*100);
+ const myReq=S.requests.filter(r=>r.mine), myOff=S.offers.filter(o=>o.mine);
+ const myDon=S.donations.reduce((a,d)=>a+d.amount,0);
+ const body=
+  tab==="r"?`<div class="grid g2">${myReq.length?myReq.map((r,i)=>reqCard(r,i)).join(""):emptyBox("📥",t("emptyMine"),`<a class="btn" href="#/new">${t("newReq")}</a>`)}</div>`
+ :tab==="f"?`<div class="grid g2">${myOff.length?myOff.map((o,i)=>offCard(o,i)).join(""):emptyBox("🤲",t("emptyMine"),`<a class="btn btn-dark" href="#/newoffer">${t("newOff")}</a>`)}</div>`
+ :tab==="d"?`<div class="grid" style="gap:.8rem">${S.donations.length?S.donations.map((d,i)=>`
+   <div class="card trow fade" style="animation-delay:${i*60}ms"><span style="font-size:1.3rem">💳</span>
+    <span style="flex:1;font-weight:700;font-size:.9rem">${d.target?esc(d.target):t("dnGeneral")}</span>
+    <span class="badge b-trust">${N(d.amount)} ₪ · ${d.method}</span></div>`).join("")
+   :emptyBox("❤️",t("emptyDon"),`<button class="btn" onclick="openDonate()">💳 ${t("donate")}</button>`)}</div>`
+ :`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:.9rem;margin-bottom:1.3rem">
+     <h1 style="font-size:1.5rem"><span class="t3d-s">${t("welcome")}</span></h1>${trustBadge(ts,S.me.v)}</div>
+   <div class="grid g2" style="margin-bottom:1.3rem">
+    ${[["📥",myReq.filter(r=>!r.done).length,"dOpenReq"],["🤲",myOff.length,"dActOff"],["💳",myDon,"dDons"],["🛡️",ts,"dTrust"]]
+     .map(([ic,n,l],i)=>`<div class="card stat tilt fade" style="animation-delay:${i*70}ms"><div style="font-size:1.4rem">${ic}</div><div class="n" data-count="${n}">0</div><div class="l">${t(l)}</div></div>`).join("")}
+   </div>
+   <div class="card" style="padding:1.5rem">
+     <div style="display:flex;justify-content:space-between;font-size:.9rem;font-weight:800;margin-bottom:.65rem">
+       <span>${t("trustBar")}</span><span>${N(ts)} / ${N(next)}</span></div>
+     <div class="bar"><div style="width:${prog}%"></div></div>
+     <p style="font-size:.8rem;color:var(--muted);margin-top:.55rem">${N(Math.max(0,next-ts))} ${t("ptsLeft")}</p>
+   </div>`;
+ const side=[["o","📊",t("dOverview")],["r","📥",t("dReq")],["f","🤲",t("dOff")],["d","💳",t("dDon")]];
+ return `<div class="container dash">
+  <nav class="side card">${side.map(([k,ic,l])=>`<button class="${tab===k?"on":""}" onclick="location.hash='#/dashboard/${k}'">${ic} ${l}</button>`).join("")}</nav>
+  <div>${body}</div></div>`;
+}
+
+/* ============ Admin (login-gated) ============ */
+function pageAdmin(tab="o"){
+ if(!S.adminAuthed){
+  setTimeout(()=>{
+   const $=id=>document.getElementById(id);
+   if(!$("aGo")||$("aGo").dataset.done)return;$("aGo").dataset.done=1;
+   const tryLogin=()=>{
+    if($("aUser").value===CONFIG.ADMIN_USER&&$("aPass").value===CONFIG.ADMIN_PASS){
+      S.adminAuthed=true;render();
+    }else{
+      const box=$("loginBox");box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake");
+      toast(t("loginErr"));
+    }};
+   $("aGo").addEventListener("click",tryLogin);
+   $("aPass").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin()});
+  },40);
+  return `<div class="container" style="padding:4rem 0;display:grid;place-items:center">
+   <div class="card form pop" id="loginBox" style="max-width:400px;width:100%">
+    <div style="text-align:center;margin-bottom:.4rem">
+      <span class="big-ic" style="font-size:2.6rem">🛡️</span>
+      <h1 style="font-size:1.4rem;margin-top:.5rem"><span class="t3d-s">${t("loginT")}</span></h1>
+    </div>
+    <div><label>${t("loginU")}</label><input id="aUser" dir="ltr" autocomplete="off"></div>
+    <div><label>${t("loginP")}</label><input id="aPass" type="password" dir="ltr"></div>
+    <button class="btn" id="aGo" style="justify-content:center">🔓 ${t("loginBtn")}</button>
+   </div></div>`;
+ }
+ const owners=[...new Map([...S.requests,...S.offers].map(x=>[x.name,x])).values()];
+ const totalDon=S.donations.reduce((a,d)=>a+d.amount,0);
+ const evIcon={req:"📥",off:"🤲",sell:"🛒",don:"💳",help:"✅",ver:"🛡️"};
+ const body=
+  tab==="u"?`<div class="grid" style="gap:.8rem">${owners.length?owners.map((u,i)=>`
+   <div class="card trow fade" style="animation-delay:${i*60}ms">${av(u.name)}
+    <span style="flex:1;font-weight:800;font-size:.92rem">${esc(u.name)}</span>
+    ${trustBadge(u.ts,u.v)}
+    <button class="btn ${u.v?"btn-dark":""} btn-sm" onclick="toggleVerify('${esc(u.name)}')">${u.v?t("unverify"):t("verify")}</button>
+   </div>`).join(""):emptyBox("👥",t("aEmptyU"))}</div>`
+ :`<h1 style="font-size:1.5rem;margin-bottom:1.3rem">🛡️ <span class="t3d-s">${t("aT")}</span></h1>
+   <div class="grid g2" style="margin-bottom:1.5rem">
+    ${[["👥",owners.length,"aTotU"],["📥",S.requests.length,"aTotR"],["🤲",S.offers.length,"aTotO"],["💳",totalDon,"aTotD"]]
+     .map(([ic,n,l],i)=>`<div class="card stat tilt fade" style="animation-delay:${i*70}ms"><div style="font-size:1.4rem">${ic}</div><div class="n" data-count="${n}">0</div><div class="l">${t(l)}</div></div>`).join("")}
+   </div>
+   <h2 style="font-size:1.1rem;font-weight:900;margin-bottom:.9rem">⚡ ${t("aFeed")}</h2>
+   <div class="grid" style="gap:.6rem">
+    ${S.feed.length?S.feed.map((e,i)=>`
+     <div class="card feeditem fade" style="animation-delay:${i*50}ms">
+       <span class="fic">${evIcon[e.type]||"•"}</span>
+       <div style="flex:1"><b style="color:#ff8b8b;font-size:.8rem">${t("ev_"+e.type)}</b><br>${esc(e.text)}</div>
+       <span style="font-size:.72rem;color:var(--muted)" dir="ltr">${fmtTime(e.at)}</span>
+     </div>`).join(""):emptyBox("⚡",t("aEmptyF"))}
+   </div>`;
+ const side=[["o","⚡",t("aFeed")],["u","👥",t("aUsers")]];
+ return `<div class="container dash">
+  <nav class="side card">
+    ${side.map(([k,ic,l])=>`<button class="${tab===k?"on":""}" onclick="location.hash='#/admin/${k}'">${ic} ${l}</button>`).join("")}
+    <button onclick="S.adminAuthed=false;render()">🚪 ${t("logout")}</button>
+  </nav>
+  <div>${body}</div></div>`;
+}
+
+/* ============ Share page (link + QR) ============ */
+function siteUrl(){return CONFIG.SITE_URL||location.href.split("#")[0];}
+function pageShare(){
+ setTimeout(()=>{
+  const box=document.getElementById("qrbox");
+  if(box&&!box.dataset.done){box.dataset.done=1;
+   new QRCode(box,{text:siteUrl(),width:190,height:190,colorDark:"#8f1010",colorLight:"#ffffff"});}
+ },60);
+ return `<div class="container" style="padding:3rem 0;display:grid;place-items:center;text-align:center">
+  <h1 style="font-size:1.8rem"><span class="t3d">${t("shT")}</span></h1>
+  <p style="color:var(--muted);max-width:28rem;margin-top:.8rem">${t("shP")}</p>
+  <div id="qrbox"></div>
+  <div class="card" style="padding:1.1rem 1.4rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;max-width:520px;width:100%">
+    <span style="font-size:.8rem;color:var(--muted)">${t("shLink")}</span>
+    <b style="flex:1;direction:ltr;unicode-bidi:embed;font-family:ui-monospace,monospace;font-size:.82rem;color:#ff8b8b;word-break:break-all">${esc(siteUrl())}</b>
+    <button class="btn btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(siteUrl());toast('${t("shCopied")}')">📋 ${t("shCopy")}</button>
+  </div>
+  <p style="font-size:.75rem;color:var(--muted);margin-top:1rem;max-width:30rem">${t("shDl")}</p>
+ </div>`;
+}
+
+/* ============ Actions ============ */
+function helpInKind(id){
+ const r=S.requests.find(x=>x.id===id);if(!r)return;
+ r.done=true;S.me.ts+=8;
+ logEvent("help",r.ti);
+ toast("🤝 "+(lang==="ar"?"تم تسجيلك كمساعد! +٨ نقاط ثقة":"You're the helper! +8 trust points"));
+ render();
+}
+function toggleVerify(name){
+ [...S.requests,...S.offers].forEach(x=>{if(x.name===name)x.v=!x.v});
+ if(S.requests.some(r=>r.mine&&r.name===name)||S.offers.some(o=>o.mine&&o.name===name))S.me.v=!S.me.v;
+ logEvent("ver",name);
+ render();
+}
+
+/* ============ Donation ============ */
+let dn={amount:50,method:"bank",target:null,targetTitle:""};
+function openDonate(reqId){
+ dn={amount:50,method:"bank",target:reqId??null,
+     targetTitle:reqId?(S.requests.find(r=>r.id===reqId)?.ti||""):""};
+ drawDonate();
+}
+function drawDonate(step="pick"){
+ const root=document.getElementById("modalRoot");
+ if(step==="done"){
+  root.innerHTML=`<div class="overlay" onclick="if(event.target===this)closeDonate()">
+   <div class="modal pop"><div class="success">
+     <div class="ok pop">✓</div>
+     <h3 style="font-size:1.3rem;margin-bottom:.4rem">${t("dnThanks")}</h3>
+     <p style="color:var(--muted)">${t("dnThanksP")} <b class="grad-text" style="font-size:1.2rem">${N(dn.amount)} ₪</b></p>
+     <button class="btn" style="margin-top:1.4rem;justify-content:center;width:100%" onclick="closeDonate()">${t("dnClose")}</button>
+   </div></div></div>`;
+  return;
+ }
+ const isBank=dn.method==="bank";
+ const lines=isBank?[
+   [t("lAccName"),PAY.accountName],[t("lAccNo"),PAY.accountNo],[t("lIban"),PAY.iban],[t("lBranch"),PAY.branch]
+  ]:[[t("lAccName"),PAY.accountName],[t("lWallet"),PAY.palpayNo]];
+ root.innerHTML=`<div class="overlay" onclick="if(event.target===this)closeDonate()">
+  <div class="modal pop">
+   <div style="display:flex;align-items:center;gap:.7rem;margin-bottom:.3rem">
+     <span style="font-size:1.6rem">💳</span>
+     <div><h3 style="font-size:1.2rem">${t("dnT")}</h3>
+       <p style="font-size:.82rem;color:var(--muted)">${dn.target?`${t("dnForReq")} <b>${esc(dn.targetTitle)}</b>`:t("dnGeneral")}</p></div>
+   </div>
+   <label style="margin-top:1rem">${t("dnAmount")}</label>
+   <div class="amounts">
+     ${[20,50,100,200].map(a=>`<button class="amt ${dn.amount===a?"on":""}" onclick="dn.amount=${a};drawDonate()">${N(a)}</button>`).join("")}
+   </div>
+   <input type="number" min="1" placeholder="${t("dnCustom")}" value="${[20,50,100,200].includes(dn.amount)?"":dn.amount}"
+     oninput="dn.amount=Math.max(1,+this.value||1)" style="margin-bottom:.4rem">
+   <label style="margin-top:.8rem">${t("dnMethod")}</label>
+   <div class="paytabs">
+     <button class="paytab ${isBank?"on":""}" onclick="dn.method='bank';drawDonate()">${t("dnBank")}</button>
+     <button class="paytab ${!isBank?"on":""}" onclick="dn.method='palpay';drawDonate()">${t("dnPal")}</button>
+   </div>
+   <p style="font-size:.82rem;color:var(--muted);margin-bottom:.7rem">${isBank?t("dnBankHint"):t("dnPalHint")}</p>
+   ${lines.map(([l,v])=>`<div class="payline"><span style="color:var(--muted)">${l}</span><b>${esc(v)}</b>
+     <button class="btn btn-dark btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(v)}');toast('${t("copied")}')">${t("copy")}</button></div>`).join("")}
+   <div style="display:flex;gap:.7rem;margin-top:1.2rem">
+     <button class="btn" style="flex:1;justify-content:center" onclick="confirmDonate()">${t("dnConfirm")}</button>
+     <button class="btn btn-dark" onclick="closeDonate()">${t("dnCancel")}</button>
+   </div>
+  </div></div>`;
+}
+function confirmDonate(){
+ const method=dn.method==="bank"?"Bank of Palestine":"PalPay";
+ S.donations.push({amount:dn.amount,method,target:dn.targetTitle||null,at:Date.now()});
+ logEvent("don",`${dn.amount} ₪ · ${method}${dn.targetTitle?` → ${dn.targetTitle}`:""}`);
+ drawDonate("done");
+}
+function closeDonate(){document.getElementById("modalRoot").innerHTML="";render();}
+
+/* ============ Router ============ */
+function render(){
+ const h=location.hash||"#/";const p=h.slice(2).split("/");
+ const app=document.getElementById("app");
+ let html;
+ if(p[0]==="requests")html=pageRequests(p[1]!==undefined?+p[1]:-1);
+ else if(p[0]==="offers")html=pageOffers(p[1]!==undefined?+p[1]:-1);
+ else if(p[0]==="map")html=pageMap();
+ else if(p[0]==="new")html=pageNew();
+ else if(p[0]==="newoffer")html=pageNewOffer();
+ else if(p[0]==="dashboard")html=pageDash(p[1]||"o");
+ else if(p[0]==="admin")html=pageAdmin(p[1]||"o");
+ else if(p[0]==="share")html=pageShare();
+ else html=pageHome();
+ app.innerHTML=html;
+ document.querySelectorAll("#navLinks a").forEach(a=>a.classList.toggle("on",a.getAttribute("href").startsWith("#/"+p[0])&&p[0]!==""));
+ document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t(el.dataset.i));
+ bindTilt();countUp();
+ window.scrollTo({top:0});
+}
+window.addEventListener("hashchange",render);
+document.getElementById("langBtn").addEventListener("click",e=>{
+ lang=lang==="ar"?"en":"ar";
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ e.currentTarget.textContent=lang==="ar"?"EN":"ع";
+ render();
+});
+render();
+</script>
+</body>
+</html>
